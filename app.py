@@ -4,6 +4,7 @@ Aplikasi web Flask untuk pencatatan dan verifikasi nilai akademik berbasis block
 Jalankan: python app.py  -> buka http://127.0.0.1:5000
 """
 import os
+import re
 from flask import Flask, jsonify, redirect, render_template, request, url_for
 
 from blockchain import Blockchain
@@ -36,11 +37,14 @@ def index():
 
 @app.route("/add", methods=["POST"])
 def add():
+    nim = request.form["nim"].strip().upper()
+    if not re.fullmatch(r"H1D0\d{5}", nim):
+        return render(message="Format NIM tidak sesuai. Gunakan H1D0 diikuti 5 digit, contoh H1D024066.")
     nilai = request.form["nilai"].strip().upper()
     if nilai not in NILAI_VALID:
         return render(message=f"Nilai '{nilai}' tidak valid. Gunakan: {', '.join(NILAI_VALID)}")
     data = {
-        "nim": request.form["nim"].strip(),
+        "nim": nim,
         "nama": request.form["nama"].strip(),
         "matkul": request.form["matkul"].strip(),
         "nilai": nilai,
