@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pencatatan Nilai Akademik</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="wrap">
+  <h1>Pencatatan Nilai Akademik Berbasis Blockchain</h1>
+  <p class="sub">Hash SHA-256, Proof of Work difficulty {{ difficulty }}, data tersimpan di chain.json</p>
+
+  {% if message %}<p class="note">{{ message }}</p>{% endif %}
+
+  <h2>1. Input nilai</h2>
+  <form method="post" action="/add" class="grid">
+    <label>NIM <input name="nim" required></label>
+    <label>Nama <input name="nama" required></label>
+    <label>Mata kuliah <input name="matkul" required></label>
+    <label>Nilai (A, AB, B, BC, C, D, E) <input name="nilai" required size="6"></label>
+    <button type="submit">Simpan ke blockchain</button>
+  </form>
+
+  <h2>2. Validasi rantai</h2>
+  <p>
+    <a class="btn" href="/validate">Validasi</a>
+    <a class="btn" href="/api/chain" target="_blank">Data JSON</a>
+    <a class="btn" href="/reset" onclick="return confirm('Hapus seluruh data dan mulai dari blok genesis?')">Reset</a>
+  </p>
+  {% if result %}
+    {% if result[0] %}
+      <p class="result"><b>Valid.</b> {{ chain|length }} blok diperiksa, tidak ada perubahan data.</p>
+    {% else %}
+      <div class="result bad"><b>Tidak valid.</b> Ditemukan perubahan data:
+        <ul>{% for p in result[1] %}<li>{{ p }}</li>{% endfor %}</ul></div>
+    {% endif %}
+  {% endif %}
+
+  <h2>3. Cek nilai berdasarkan NIM</h2>
+  <form method="post" action="/verify" class="grid">
+    <label>NIM <input name="nim" required value="{{ query or '' }}"></label>
+    <button type="submit">Cek</button>
+  </form>
+  {% if found is not none %}
+    {% if found|length == 0 %}<p class="note">NIM {{ query }} tidak ditemukan.</p>{% endif %}
+    {% for f in found %}
+      <div class="result {{ '' if f.ok else 'bad' }}">
+        Blok {{ f.block.index }}: {{ f.block.data.nama }}, {{ f.block.data.matkul }}, nilai {{ f.block.data.nilai }}.<br>
+        <b>{{ 'Asli, blok tidak berubah.' if f.ok else 'Tidak asli, blok telah diubah.' }}</b>
+        {% for i in f.issues %}<br>- {{ i }}{% endfor %}
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <h2>4. Uji manipulasi data</h2>
+  <p>Mengubah isi chain.json secara langsung untuk menguji deteksi perubahan.</p>
+  <form method="post" action="/tamper" class="grid">
+    <label>Nomor blok <input name="index" type="number" min="1" required size="4"></label>
+    <label>Nilai baru <input name="nilai" required size="6"></label>
+    <label>Cara
+      <select name="mode">
+        <option value="simple">Ubah data saja</option>
+        <option value="rehash">Ubah data dan hitung ulang hash blok</option>
+      </select></label>
+    <button type="submit">Ubah data</button>
+  </form>
+
+  <h2>Daftar blok ({{ chain|length }})</h2>
+  {% for b in chain %}
+    {% set bad = status.get(b.index) %}
+    <table class="block {{ 'invalid' if bad else '' }}">
+      <tr><th>Blok</th><td>{{ b.index }}{% if result %} &nbsp; <b>{{ 'BERUBAH' if bad else 'sesuai' }}</b>{% endif %}</td></tr>
+      <tr><th>Data</th><td>{% if b.index == 0 %}{{ b.data.info }}{% else %}{{ b.data.nim }} | {{ b.data.nama }} | {{ b.data.matkul }} | <b>{{ b.data.nilai }}</b>{% endif %}</td></tr>
+      <tr><th>Nonce</th><td>{{ b.nonce }}</td></tr>
+      <tr><th>Hash sebelumnya</th><td class="mono">{{ b.previous_hash }}</td></tr>
+      <tr><th>Hash</th><td class="mono">{{ b.hash }}</td></tr>
+      {% if bad %}<tr><th>Temuan</th><td>{% for i in bad %}{{ i }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endif %}
+    </table>
+  {% endfor %}
+</div>
+</body>
+</html>

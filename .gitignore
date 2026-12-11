@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+.venv/
+venv/
+
+# Dokumen & aset non-sistem
+screenshot_dan_diagram/
+Laporan_Blockchain_Nilai_Akademik.docx
+*.docx
